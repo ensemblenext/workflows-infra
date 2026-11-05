@@ -83,6 +83,14 @@ environments:
     - VECTOR_EMBEDDING_API_ENDPOINT # Azure endpoint
     - VECTOR_EMBEDDING_REGION # Bedrock region (falls back to AWS_REGION)
     - VECTOR_EMBEDDING_DIMENSIONS # optional dimensions for models that support it
+    # LLM observability. A comma-separated list of the tracing vendors this
+    # deployment may send to: arize, datadog. Unset means none, so a tenant that
+    # has configured credentials sends nothing until its vendor is named here --
+    # the server logs a warning naming each such tenant. Listing two is for a
+    # migration window, where both receive the same traces so the new vendor can
+    # be compared against the old before cutting over. The credentials are per
+    # tenant, in tenant settings, not here.
+    - OTEL_VENDOR # arize | datadog | arize,datadog (default: none)
 
 secrets:
   required:
