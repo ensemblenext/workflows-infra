@@ -108,8 +108,13 @@ secrets:
     - TEMPORAL_API_KEY
   optional:
     # Shared secret the worker presents to read definitions over HTTP. Required when
-    # GIT_DEFINITIONS_ENABLED is true: the worker has no clone of its own. The route
-    # it authenticates is /internal/definitions, which must not be exposed publicly.
+    # GIT_DEFINITIONS_ENABLED is true: the worker has no clone of its own.
+    #
+    # It authenticates /internal/definitions, which must be refused at the ingress.
+    # The token is not scoped to one tenant -- it cannot be, since the worker serves
+    # all of them -- so anything holding it reads every tenant's definitions. The
+    # worker reaches it on the in-cluster service address (INTERNAL_SERVER_URL on
+    # its side), never through the public hostname.
     - DEFINITIONS_SERVICE_TOKEN
     - SYSTEM_DB_NAME
     - GOOGLE_MAPS_API_KEY
