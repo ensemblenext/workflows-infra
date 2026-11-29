@@ -58,6 +58,12 @@ environments:
     - TASK_CALLBACK_OAUTH_TOKEN_URL # Cognito token endpoint
     - TASK_CALLBACK_OAUTH_CLIENT_ID
     - TASK_CALLBACK_OAUTH_SCOPE
+    # Definitions in git rather than Postgres. Must match the server: the worker has
+    # no clone of its own, so when this is true it reads tools and workflows from the
+    # server over HTTP (SERVER_URL above, DEFINITIONS_SERVICE_TOKEN below) and will
+    # refuse to start without them. When the two disagree the worker executes
+    # definitions the developer is not looking at, which is why it fails loudly.
+    - GIT_DEFINITIONS_ENABLED # true, false (default: false)
 
 secrets:
   required:
@@ -65,6 +71,11 @@ secrets:
     - TEMPORAL_API_KEY
   optional:
     - SYSTEM_DB_NAME
+    # Shared secret for reading definitions from the server. Required when
+    # GIT_DEFINITIONS_ENABLED is true, unused otherwise. Possession of it reads any
+    # tenant's definitions, so the /internal prefix it authenticates must not be
+    # exposed at the ingress.
+    - DEFINITIONS_SERVICE_TOKEN
     - GOOGLE_MAPS_API_KEY
     - BRAVE_SEARCH_API_KEY
     - ELEVENLABS_API_KEY

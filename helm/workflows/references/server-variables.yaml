@@ -91,12 +91,26 @@ environments:
     # be compared against the old before cutting over. The credentials are per
     # tenant, in tenant settings, not here.
     - OTEL_VENDOR # arize | datadog | arize,datadog (default: none)
+    # Definitions in git rather than Postgres, for on-premise and local development.
+    # Gated on SERVERLESS_ENVIRONMENT=false as well, because a serverless filesystem
+    # is ephemeral and a clone on it would not survive. The ladder names the
+    # environments in promotion order; the root is where the clones live and needs a
+    # volume that persists across restarts.
+    - GIT_DEFINITIONS_ENABLED # true, false (default: false)
+    - GIT_DEFINITIONS_LADDER # e.g. dev,staging,production
+    - GIT_DEFINITIONS_ROOT # path to a persistent volume
+    - GIT_DEFINITIONS_ORIGIN # optional; a bare repo is created under the root if unset
+    - GIT_DEFINITIONS_MIRROR_RUNGS # optional; rungs reset to the one below instead of merging
 
 secrets:
   required:
     - PG_BASE_URL
     - TEMPORAL_API_KEY
   optional:
+    # Shared secret the worker presents to read definitions over HTTP. Required when
+    # GIT_DEFINITIONS_ENABLED is true: the worker has no clone of its own. The route
+    # it authenticates is /internal/definitions, which must not be exposed publicly.
+    - DEFINITIONS_SERVICE_TOKEN
     - SYSTEM_DB_NAME
     - GOOGLE_MAPS_API_KEY
     - BRAVE_SEARCH_API_KEY
