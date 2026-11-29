@@ -91,12 +91,35 @@ environments:
     # be compared against the old before cutting over. The credentials are per
     # tenant, in tenant settings, not here.
     - OTEL_VENDOR # arize | datadog | arize,datadog (default: none)
+    # Definitions in git rather than Postgres, for on-premise and local development.
+    # Gated on SERVERLESS_ENVIRONMENT=false as well, because a serverless filesystem
+    # is ephemeral and a clone on it would not survive. The ladder names the
+    # environments in promotion order; the root is where the clones live and needs a
+    # volume that persists across restarts.
+    - GIT_DEFINITIONS_ENABLED # true, false (default: false)
+    - GIT_DEFINITIONS_LADDER # e.g. dev,staging,production
+    # Must equal server.definitionsPersistence.mountPath. The chart refuses to
+    # render if they disagree, or if persistence is off, or if the server runs more
+    # than one replica -- the clones are git working trees guarded by an in-process
+    # lock, so they take exactly one writer.
+    - GIT_DEFINITIONS_ROOT # e.g. /var/lib/workflows/definitions
+    - GIT_DEFINITIONS_ORIGIN # optional; a bare repo is created under the root if unset
+    - GIT_DEFINITIONS_MIRROR_RUNGS # optional; rungs reset to the one below instead of merging
 
 secrets:
   required:
     - PG_BASE_URL
     - TEMPORAL_API_KEY
   optional:
+    # Shared secret the worker presents to read definitions over HTTP. Required when
+    # GIT_DEFINITIONS_ENABLED is true: the worker has no clone of its own.
+    #
+    # It authenticates /internal/definitions, which must be refused at the ingress.
+    # The token is not scoped to one tenant -- it cannot be, since the worker serves
+    # all of them -- so anything holding it reads every tenant's definitions. The
+    # worker reaches it on the in-cluster service address (INTERNAL_SERVER_URL on
+    # its side), never through the public hostname.
+    - DEFINITIONS_SERVICE_TOKEN
     - SYSTEM_DB_NAME
     - GOOGLE_MAPS_API_KEY
     - BRAVE_SEARCH_API_KEY

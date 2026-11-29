@@ -163,6 +163,27 @@ server:
     type: ClusterIP
     port: 80
     targetPort: 3001
+
+  # Storage for git-backed definitions. Only used when
+  # server.config.GIT_DEFINITIONS_ENABLED is "true", and required then: the root
+  # holds the clones and, unless GIT_DEFINITIONS_ORIGIN points elsewhere, the bare
+  # origin they came from, so an emptyDir loses every definition on the first pod
+  # restart. The chart refuses to render the unsafe combination.
+  #
+  # ReadWriteOnce is deliberate. The clones are git working trees guarded by an
+  # in-process lock, so they take one writer; ReadWriteMany would let several
+  # replicas interleave git commands into commits containing half of each change.
+  # The same constraint is why autoscaling has to be off for the server in git mode.
+  definitionsPersistence:
+    enabled: false
+    size: 20Gi
+    accessMode: ReadWriteOnce
+    # Leave empty for the cluster default (gp3 on EKS, standard-rwo on GKE).
+    storageClass: ""
+    mountPath: /var/lib/workflows/definitions
+    # Survive `helm uninstall`. The definitions are not reconstructible from the
+    # chart, and an accidental uninstall should not be the thing that loses them.
+    keepOnUninstall: true
   autoscaling:
     enabled: true
     minReplicas: 2

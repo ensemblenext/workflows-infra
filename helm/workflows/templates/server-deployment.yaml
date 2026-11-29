@@ -1,3 +1,4 @@
+{{- include "workflows.validateDefinitions" . -}}
 {{- if .Values.server.enabled }}
 apiVersion: apps/v1
 kind: Deployment
@@ -86,11 +87,20 @@ spec:
               mountPath: /tmp
             - name: npm-cache
               mountPath: /home/node/.npm
+            {{- if .Values.server.definitionsPersistence.enabled }}
+            - name: definitions
+              mountPath: {{ .Values.server.definitionsPersistence.mountPath }}
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
         - name: npm-cache
           emptyDir: {}
+        {{- if .Values.server.definitionsPersistence.enabled }}
+        - name: definitions
+          persistentVolumeClaim:
+            claimName: {{ include "workflows.fullname" . }}-definitions
+        {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

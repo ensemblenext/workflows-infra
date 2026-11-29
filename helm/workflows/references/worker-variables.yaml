@@ -58,6 +58,22 @@ environments:
     - TASK_CALLBACK_OAUTH_TOKEN_URL # Cognito token endpoint
     - TASK_CALLBACK_OAUTH_CLIENT_ID
     - TASK_CALLBACK_OAUTH_SCOPE
+    # Definitions in git rather than Postgres. Must match the server: the worker has
+    # no clone of its own, so when this is true it reads tools and workflows from the
+    # server over HTTP and refuses to start without the two variables below. When the
+    # two disagree the worker executes definitions the developer is not looking at,
+    # which is why it fails loudly rather than falling back.
+    - GIT_DEFINITIONS_ENABLED # true, false (default: false)
+    # The server's address *inside the cluster*, required when the flag above is true:
+    #   http://<release>-server.<namespace>.svc.cluster.local
+    # e.g. http://workflows-server.workflows.svc.cluster.local
+    #
+    # Not SERVER_URL. That is the public URL, and routing definition reads through it
+    # would send them out via the ingress and back -- which contradicts the one thing
+    # /internal relies on, that the ingress refuses it. There is deliberately no
+    # fallback: a fallback would make the insecure setup the one that silently works.
+    # The service listens on port 80 by default (server.service.port).
+    - INTERNAL_SERVER_URL
 
 secrets:
   required:
@@ -65,6 +81,11 @@ secrets:
     - TEMPORAL_API_KEY
   optional:
     - SYSTEM_DB_NAME
+    # Shared secret for reading definitions from the server. Required when
+    # GIT_DEFINITIONS_ENABLED is true, unused otherwise. Possession of it reads any
+    # tenant's definitions, so the /internal prefix it authenticates must not be
+    # exposed at the ingress.
+    - DEFINITIONS_SERVICE_TOKEN
     - GOOGLE_MAPS_API_KEY
     - BRAVE_SEARCH_API_KEY
     - ELEVENLABS_API_KEY

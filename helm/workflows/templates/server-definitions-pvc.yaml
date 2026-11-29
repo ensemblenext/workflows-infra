@@ -1,0 +1,33 @@
+{{- if and .Values.server.enabled .Values.server.definitionsPersistence.enabled }}
+{{/*
+  Storage for git-backed definitions.
+
+  In git mode GIT_DEFINITIONS_ROOT is not a cache. It holds the clones and, unless
+  GIT_DEFINITIONS_ORIGIN points somewhere else, the bare origin they were cloned
+  from -- so it is the only copy of every agent, tool and workflow. Every other
+  volume in this chart is an emptyDir, which dies with the pod, and on that the
+  first restart loses the lot.
+*/}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "workflows.fullname" . }}-definitions
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "workflows.labels" . | nindent 4 }}
+    app.kubernetes.io/component: server
+  {{- if .Values.server.definitionsPersistence.keepOnUninstall }}
+  annotations:
+    # Uninstalling the release would otherwise delete the definitions with it.
+    helm.sh/resource-policy: keep
+  {{- end }}
+spec:
+  accessModes:
+    - {{ .Values.server.definitionsPersistence.accessMode }}
+  resources:
+    requests:
+      storage: {{ .Values.server.definitionsPersistence.size }}
+  {{- with .Values.server.definitionsPersistence.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+{{- end }}
