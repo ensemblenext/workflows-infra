@@ -98,7 +98,11 @@ environments:
     # volume that persists across restarts.
     - GIT_DEFINITIONS_ENABLED # true, false (default: false)
     - GIT_DEFINITIONS_LADDER # e.g. dev,staging,production
-    - GIT_DEFINITIONS_ROOT # path to a persistent volume
+    # Must equal server.definitionsPersistence.mountPath. The chart refuses to
+    # render if they disagree, or if persistence is off, or if the server runs more
+    # than one replica -- the clones are git working trees guarded by an in-process
+    # lock, so they take exactly one writer.
+    - GIT_DEFINITIONS_ROOT # e.g. /var/lib/workflows/definitions
     - GIT_DEFINITIONS_ORIGIN # optional; a bare repo is created under the root if unset
     - GIT_DEFINITIONS_MIRROR_RUNGS # optional; rungs reset to the one below instead of merging
 
